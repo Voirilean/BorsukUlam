@@ -1,0 +1,26 @@
+\section{Card C03: Antipodal Hemisphere Decomposition and Equator Isomorphism}
+
+\subsection{Overview and Target Declarations}
+This note documents the formalization of card \texttt{C03} in \texttt{src/Impl/CubeTriangulation/Hemispheres.lean}, discharging the four target theorems in \texttt{src/Targets/C03.lean}:
+\begin{itemize}
+  \item \texttt{verify\_c03\_decomp} $\leftarrow$ \texttt{Impl.CubeTriangulation.Hemispheres.card\_posAltSimplices\_eq\_upper\_add\_lower}
+  \item \texttt{verify\_c03\_antipodal} $\leftarrow$ \texttt{Impl.CubeTriangulation.Hemispheres.card\_lowerPosAlt\_eq\_upperNegAlt}
+  \item \texttt{verify\_c03\_equator} $\leftarrow$ \texttt{Impl.CubeTriangulation.Hemispheres.equator\_restrict\_preserves\_and\_card\_eq}
+  \item \texttt{verify\_c03\_zero} $\leftarrow$ \texttt{Impl.CubeTriangulation.Hemispheres.card\_posAltSimplices\_zero}
+\end{itemize}
+
+\subsection{Disjoint Hemisphere Decomposition (\texttt{verify\_c03\_decomp})}
+Let $m \ge 1$ and let $\sigma$ be a $(k+1)$-simplex on the discrete cube sphere $S_m^{k+1} \subset \mathbb{Z}^{k+2}$ in the reflected Kuhn triangulation (\texttt{IsReflectedKuhn}).
+\begin{enumerate}
+  \item \textbf{Covering:} Because all vertices of $\sigma$ lie in a common closed orthant ($0 \le u_{k+1} v_{k+1}$ for all $u,v \in \sigma$), either every vertex satisfies $v_{k+1} \ge 0$ (so $\sigma$ lies in the upper hemisphere $H_+^{k+1}$), or some vertex has $u_{k+1} < 0$, which forces $v_{k+1} \le 0$ for every $v \in \sigma$ (so $\sigma$ lies in the lower hemisphere $H_-^{k+1}$).
+  \item \textbf{Disjointness (\texttt{upperHemi\_lowerHemi\_disjoint}):} Suppose $\sigma$ belonged to both $H_+^{k+1}$ and $H_-^{k+1}$. Then $v_{k+1} = 0$ for every $v \in \sigma$. Choosing $w_0 \in \sigma$ minimizing $S(v) = \sum_{i=0}^{k+1} |v_i|$, the coordinatewise absolute-value chain property of \texttt{IsReflectedKuhn} ensures $|(w_0)_i| \le |v_i|$ for all $v \in \sigma$ and all $i$. Since $w_0 \in S_m^{k+1}$ and $m \ge 1$, some coordinate $j_0 \neq k+1$ satisfies $|(w_0)_{j_0}| = m$, forcing $|v_{j_0}| = m$ for all $v \in \sigma$. Moreover, $|u_i - v_i| \le 1$ implies $|v_i| - |(w_0)_i| \in \{0,1\}$ for every $i$, and is $0$ at both $i = j_0$ and $i = k+1$. Hence $f(v) = \sum_{i=0}^{k+1} (|v_i| - |(w_0)_i|)$ maps $\sigma$ injectively into $\{0, 1, \dots, k\}$ of cardinality $k+1$, contradicting $|\sigma| = k + 2$.
+\end{enumerate}
+
+\subsection{Antipodal Bijection (\texttt{verify\_c03\_antipodal})}
+For an odd labeling $\lambda$ on $S_m^{k+1}$ ($\lambda(-v) = -\lambda(v)$), the involutive vertex negation map $\sigma \mapsto \{-v \mid v \in \sigma\}$ preserves membership in $[-m,m]^{k+2}$, cardinality, \texttt{onGridSphere}, and \texttt{IsReflectedKuhn}, while reversing the sign of the last coordinate and replacing $\lambda(\sigma)$ with $-\lambda(\sigma)$. By \texttt{isNegAlt\_image\_neg\_of\_isPosAlt} and \texttt{isPosAlt\_image\_neg\_of\_isNegAlt}, this induces a bijection between \texttt{lowerPosAltSimplices} and \texttt{upperNegAltSimplices}.
+
+\subsection{Equator Restriction Isomorphism (\texttt{verify\_c03\_equator})}
+The canonical equator embedding $\mathrm{liftEquator}(v) = \mathrm{snoc}(v, 0) : \mathbb{Z}^{k+1} \to \mathbb{Z}^{k+2}$ commutes with negation and, for $m \ge 1$, satisfies $\mathrm{onGridSphere}\,m\,(\mathrm{liftEquator}\,v) \iff \mathrm{onGridSphere}\,m\,v$ because the appended coordinate $0$ cannot attain $m$. Consequently, $\lambda' = \lambda \circ \mathrm{liftEquator}$ inherits both \texttt{IsOddLabel} and \texttt{NoComplementaryEdge} from $\lambda$. Moreover, $\sigma \mapsto \sigma.\mathrm{image}(\mathrm{liftEquator})$ yields a bijection from \texttt{posAltSimplices m k $\lambda'$} onto \texttt{equatorPosAltFacets m k $\lambda$}, with inverse given by dropping the last (zero) coordinate.
+
+\subsection{Zero-Dimensional Base Case (\texttt{verify\_c03\_zero})}
+On $S_m^0 \subset \mathbb{Z}^1$ ($m \ge 1$), the only sphere points are $v_+ = (m)$ and $v_- = (-m) = -v_+$. For a singleton label set $\{z\}$, $\texttt{IsPosAlt}\;0\;\{z\} \iff z > 0$, and every singleton $\{v\}$ with $v \in S_m^0$ is a $0$-simplex of the reflected Kuhn triangulation. Since $\lambda$ is odd and nonzero on $S_m^0$, $\lambda(v_-) = -\lambda(v_+) \neq 0$, so exactly one of $\lambda(v_+)$ and $\lambda(v_-)$ is positive, giving $|\texttt{posAltSimplices m 0 $\lambda$}| = 1$.

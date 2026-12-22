@@ -1,0 +1,47 @@
+\section{Card C05: Continuous-to-Discrete Reduction for Borsuk--Ulam}
+
+\subsection{Overview and Target Declaration}
+This note documents the formalization of card \texttt{C05} in \texttt{src/Impl/Topology/DiscreteReduction.lean}, discharging the target theorem in \texttt{src/Targets/C05.lean}:
+\begin{itemize}
+  \item \texttt{verify\_c05} $\leftarrow$ \texttt{Impl.Topology.DiscreteReduction.exists\_bounded\_odd\_label\_of\_no\_antipodal}
+\end{itemize}
+
+\subsection{Continuous Pullback to the $\ell_\infty$ Sphere}
+Let $n \ge 1$ and let $f : S^n \to \mathbb{R}^n$ be a continuous map with no antipodal coincidence ($f(x) \neq f(-x)$ for all $x \in S^n$).
+\begin{enumerate}
+  \item \textbf{Radial Projection from $S_\infty^n$ to $S^n$:}
+  Let $S_\infty^n = \{x \in \mathbb{R}^{n+1} \mid \|x\|_\infty = 1\}$ (\texttt{InfSphere n}). Using the linear homeomorphism \texttt{toEuclid n} $= (\texttt{EuclideanSpace.equiv (Fin (n + 1)) }\mathbb{R})^{-1}$, every $x \in S_\infty^n$ maps to a nonzero vector in Euclidean space. The radial projection
+  \[
+    \texttt{radialProj}(x) = \frac{\texttt{toEuclid}(x)}{\|\texttt{toEuclid}(x)\|_2} \in S^n
+  \]
+  is continuous (\texttt{continuous\_radialProj}) and antipode-equivariant: $\texttt{radialProj}(-x) = -\texttt{radialProj}(x)$ (\texttt{radialProj\_neg}).
+  \item \textbf{Non-vanishing Odd Difference Map:}
+  Define $h : S_\infty^n \to \mathbb{R}^n$ (equipped with the $\ell_\infty$ norm) by
+  \[
+    h(x) = \texttt{EuclideanSpace.equiv}\bigl(f(\texttt{radialProj}(x)) - f(-\texttt{radialProj}(x))\bigr).
+  \]
+  Then $h$ is continuous, odd ($h(-x) = -h(x)$), and nowhere zero on $S_\infty^n$ since $f$ has no antipodal coincidence.
+\end{enumerate}
+
+\subsection{Compactness, Uniform Continuity, and Discrete Labeling}
+\begin{enumerate}
+  \item \textbf{Uniform Lower Bound $\varepsilon > 0$ and Grid Resolution $m \ge 1$:}
+  Since $S_\infty^n$ is compact and nonempty (\texttt{infSphere\_nonempty}), the continuous norm $x \mapsto \|h(x)\|_\infty$ attains a positive minimum $\varepsilon = \|h(x_{\min})\|_\infty > 0$ on $S_\infty^n$. By compactness, $h$ is uniformly continuous on $S_\infty^n$, yielding $\delta > 0$ such that $\|x - y\|_\infty < \delta \implies \|h(x) - h(y)\|_\infty < \varepsilon$. Choose $m \ge 1$ with $1/m < \delta$.
+  \item \textbf{Canonical Coordinate-Sign Labeling (\texttt{coordSignLabel}):}
+  For any $y \in \mathbb{R}^n$ with $n > 0$, let $i_0 = \texttt{pickMaxIdx}(y) \in \mathrm{Fin}\,n$ be the least index maximizing $|y_i|$ (\texttt{maxAbsSet\_nonempty}). Since $|-y_i| = |y_i|$, we have $\texttt{pickMaxIdx}(-y) = \texttt{pickMaxIdx}(y)$ (\texttt{pickMaxIdx\_neg}) and $\|y\|_\infty = |y_{i_0}|$ (\texttt{norm\_eq\_abs\_pickMaxIdx}). Setting
+  \[
+    \texttt{coordSignLabel}(y) =
+    \begin{cases}
+      +(i_0 + 1) & \text{if } y_{i_0} > 0, \\
+      -(i_0 + 1) & \text{if } y_{i_0} \le 0,
+    \end{cases}
+  \]
+  gives $\texttt{coordSignLabel}(y) \neq 0$, $|\texttt{coordSignLabel}(y)| = i_0 + 1 \le n$, and $\texttt{coordSignLabel}(-y) = -\texttt{coordSignLabel}(y)$ whenever $y \neq 0$ (\texttt{coordSignLabel\_neg}).
+  \item \textbf{Verification on the Grid Sphere $S_m^n$:}
+  For each $v \in S_m^n$, the rescaled point $\texttt{gridToReal } m\, v = v / m$ lies in $S_\infty^n$ (\texttt{gridToReal\_mem\_infSphere}), and we define $\lambda(v) = \texttt{coordSignLabel}(h(v/m))$.
+  \begin{itemize}
+    \item \emph{Oddness (\texttt{IsOddLabel}):} Follows directly from $\texttt{gridToReal } m\,(-v) = -\texttt{gridToReal } m\, v$, oddness of $h$, and \texttt{coordSignLabel\_neg}.
+    \item \emph{No Complementary Edges (\texttt{NoComplementaryEdge}):} If $u, v \in S_m^n$ satisfy $|u_i - v_i| \le 1$ for all $i$, then $\|u/m - v/m\|_\infty \le 1/m < \delta$ (\texttt{norm\_gridToReal\_sub\_le}), so $\|h(u/m) - h(v/m)\|_\infty < \varepsilon$. If $\lambda(u) = -\lambda(v)$, both points share the same maximizing index $i_0$ with opposite signs, giving $|h(u/m)_{i_0} - h(v/m)_{i_0}| = |h(u/m)_{i_0}| + |h(v/m)_{i_0}| \ge 2\varepsilon > \varepsilon$, a contradiction.
+    \item \emph{Bound:} $|\lambda(v)| \le n$ follows from \texttt{coordSignLabel\_natAbs\_le}.
+  \end{itemize}
+\end{enumerate}

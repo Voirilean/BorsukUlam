@@ -1,0 +1,33 @@
+\section{Card C01: Pseudomanifold Facet Incidence for Reflected Kuhn Triangulation}
+
+\subsection{Overview and Target Declarations}
+This note documents the formalization of card \texttt{C01} in \texttt{src/Impl/CubeTriangulation/Pseudomanifold.lean}, discharging the two target theorems in \texttt{src/Targets/C01.lean}:
+\begin{itemize}
+  \item \texttt{verify\_c01\_equator} $\leftarrow$ \texttt{Impl.CubeTriangulation.Pseudomanifold.upperCofacets\_card\_of\_equator}
+  \item \texttt{verify\_c01\_interior} $\leftarrow$ \texttt{Impl.CubeTriangulation.Pseudomanifold.upperCofacets\_card\_of\_not\_equator}
+\end{itemize}
+
+\subsection{Sorted Chain Representation and Valid Extensions}
+Let $m \ge 1$ and let $\tau$ be an upper-hemisphere $k$-simplex in $H_+^{k+1} \subset S_m^{k+1}$ (noting that \texttt{equatorSimplices} $\subseteq$ \texttt{upperHemiSimplices}).
+\begin{enumerate}
+  \item \textbf{Bijection with Valid Extending Vertices (\texttt{upperCofacets\_card\_eq\_validExtensions\_card}):}
+  Every $(k+1)$-simplex $\sigma \in \mathrm{upperCofacets}(m, k, \tau)$ satisfies $\tau \subseteq \sigma$ and $|\sigma| = |\tau| + 1 = k + 2$, so $\sigma = \{u\} \cup \tau$ for a unique vertex $u \in [-m, m]^{k+2} \setminus \tau$ satisfying \texttt{inUpperHemi m (k+1) u} and \texttt{IsReflectedKuhn (insert u $\tau$)}. Thus counting cofacets reduces to counting \texttt{validExtensions m k $\tau$}.
+  \item \textbf{Strict Chain Ordering (\texttt{mkSortedSimplex}):}
+  For any set $\sigma$ satisfying \texttt{IsReflectedKuhn}, the $\ell_1$-norm \texttt{natAbsSum v} $= \sum_c |v_c|$ is injective on $\sigma$ and induces the exact same linear order as coordinatewise $|u_c| \le |v_c|$ (\texttt{coord\_le\_of\_natAbsSum\_le}). Enumerating $\tau.\mathrm{image}(\mathrm{natAbsSum})$ in strictly increasing order gives $w_0, \dots, w_k \in \tau$ with $\mathrm{natAbsSum}(w_0) < \dots < \mathrm{natAbsSum}(w_k)$.
+  \item \textbf{Increment Count Trichotomy (\texttt{delta\_card\_cases}):}
+  Let $\Delta = \{c \in \mathrm{Fin}(k+2) \mid |w_0(c)| < |w_k(c)|\}$. Because all vertices of $\tau$ lie in a common closed orthant and differ by at most $1$ in each coordinate, $|w_k(c)| - |w_0(c)| \in \{0, 1\}$, so $\mathrm{natAbsSum}(w_k) = \mathrm{natAbsSum}(w_0) + |\Delta|$. Strict monotonicity of $\mathrm{natAbsSum}(w_i)$ gives $k \le |\Delta|$, while $w_0 \in S_m^{k+1}$ gives a coordinate $i_0$ with $|w_0(i_0)| = m$, forcing $i_0 \notin \Delta$ and $|\Delta| \le k + 1$. Thus $|\Delta| \in \{k, k + 1\}$.
+\end{enumerate}
+
+\subsection{Incidence Case Analysis}
+For any $u \in \mathrm{validExtensions}(m, k, \tau)$, injectivity of $\mathrm{natAbsSum}$ on $\{u\} \cup \tau$ places $\mathrm{natAbsSum}(u)$ either below $\mathrm{natAbsSum}(w_0)$, above $\mathrm{natAbsSum}(w_k)$, or strictly between $\mathrm{natAbsSum}(w_j)$ and $\mathrm{natAbsSum}(w_{j+1})$ for some $j \in \mathrm{Fin}\,k$ (\texttt{SortedSimplex.validExt\_dichotomy}).
+\begin{enumerate}
+  \item \textbf{Full-Increment Case ($|\Delta| = k + 1$, \texttt{card\_validExtensions\_of\_delta\_eq\_succ}):}
+  Here $\mathrm{Fin}(k+2) \setminus \Delta = \{i_0\}$, so every coordinate either increments along $\tau$ or equals $\pm m$; hence $\tau$ cannot lie on the equator. No extension $u$ can sit below $w_0$ or above $w_k$ (which would force a coordinate difference of at least $2$ or lose the boundary coordinate $i_0$). Across the $k$ steps $w_j \to w_{j+1}$, total $\ell_1$-increment $k + 1$ forces a unique step $j_0$ incrementing by $2$ at two coordinates $p \ne q$, while every other step increments by $1$. Interpolating $w_{j_0}$ at $p$ or at $q$ yields the exact two valid extensions $u_p, u_q$.
+  \item \textbf{Single-Free-Coordinate Case ($|\Delta| = k$, \texttt{card\_validExtensions\_of\_delta\_eq}):}
+  Every step $w_j \to w_{j+1}$ increments by $1$, forbidding intermediate vertices, and $\mathrm{Fin}(k+2) \setminus \Delta = \{i_0, c_0\}$ with $c_0 \ne i_0$ constant on $\tau$ ($\alpha := w_0(c_0)$).
+  \begin{itemize}
+    \item If $|\alpha| = m$, $\tau$ is not on the equator; no upper extension exists, and lowering either $i_0$ or $c_0$ by $1$ toward zero yields $2$ valid lower extensions.
+    \item If $0 < |\alpha| < m$, $\tau$ is not on the equator; $i_0$ must stay fixed at $\pm m$, while stepping $c_0$ toward zero gives $1$ lower extension and stepping $c_0$ away from zero gives $1$ upper extension (total $2$).
+    \item If $\alpha = 0$, no lower extension exists, and stepping $c_0$ to $\pm 1$ yields candidates $u_+, u_-$. Moreover, $\tau$ lies on the equator iff $c_0 = \mathrm{Fin.last}(k+1)$. When $\tau$ is on the equator, $u_-$ violates $0 \le u(\mathrm{Fin.last}(k+1))$, leaving $u_+$ uniquely (count $= 1$); otherwise both $u_+$ and $u_-$ remain in the upper hemisphere (count $= 2$).
+  \end{itemize}
+\end{enumerate}

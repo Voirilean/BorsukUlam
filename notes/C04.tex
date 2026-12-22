@@ -1,0 +1,55 @@
+\section{Card C04: Ky Fan's Combinatorial Lemma on the Grid Sphere}
+
+\subsection{Overview and Target Declarations}
+This note documents the formalization of card \texttt{C04} in \texttt{src/Impl/Combinatorics/KyFan.lean}, discharging the two target theorems in \texttt{src/Targets/C04.lean}:
+\begin{itemize}
+  \item \texttt{verify\_c04\_kyfan} $\leftarrow$ \texttt{Impl.Combinatorics.KyFan.odd\_card\_posAltSimplices}
+  \item \texttt{verify\_c04\_no\_bounded} $\leftarrow$ \texttt{Impl.Combinatorics.KyFan.no\_bounded\_odd\_label}
+\end{itemize}
+
+\subsection{Ky Fan's Combinatorial Lemma (\texttt{verify\_c04\_kyfan})}
+Let $m \ge 1$ and let $\lambda : \mathbb{Z}^{n+1} \to \mathbb{Z}$ be an odd labeling (\texttt{IsOddLabel}) on the discrete cube sphere $S_m^n$ with no complementary edge (\texttt{NoComplementaryEdge}). We prove by induction on $n \in \mathbb{N}$ that $|\texttt{posAltSimplices m n $\lambda$}|$ is odd.
+
+\begin{enumerate}
+  \item \textbf{Base case ($n = 0$):} By \texttt{verify\_c03\_zero} (\texttt{card\_posAltSimplices\_zero}), $|\texttt{posAltSimplices m 0 $\lambda$}| = 1$, which is odd.
+
+  \item \textbf{Inductive step ($n = k + 1$):} Let
+  \[
+    T = \{\tau \in \texttt{upperHemiSimplices m (k+1) k} \mid \texttt{IsPosAlt k ($\tau$.image $\lambda$)}\},
+    \qquad
+    S = \texttt{upperHemiSimplices m (k+1) (k+1)}.
+  \]
+  Double-counting incidence pairs $(\tau, \sigma) \in T \times S$ with $\tau \subseteq \sigma$ via \texttt{Finset.sum\_comm} yields
+  \[
+    \sum_{\tau \in T} |\texttt{upperCofacets m k $\tau$}|
+    = \sum_{\sigma \in S} |\{\tau \in T \mid \tau \subseteq \sigma\}|.
+  \]
+
+  \item \textbf{Left-hand side (summing over $\tau \in T$):}
+  Using \texttt{equatorSimplices\_subset\_upperHemiSimplices}, the subset of $\tau \in T$ lying on the equator $E^{k+1}$ is precisely \texttt{equatorPosAltFacets m k $\lambda$}. By \texttt{verify\_c01\_equator} (\texttt{upperCofacets\_card\_of\_equator}), each equator facet has $|\texttt{upperCofacets m k $\tau$}| = 1$, whereas by \texttt{verify\_c01\_interior} (\texttt{upperCofacets\_card\_of\_not\_equator}), each non-equator facet $\tau \in T$ has $|\texttt{upperCofacets m k $\tau$}| = 2$. Hence
+  \[
+    \sum_{\tau \in T} |\texttt{upperCofacets m k $\tau$}|
+    \equiv |\texttt{equatorPosAltFacets m k $\lambda$}| \pmod 2.
+  \]
+  By \texttt{verify\_c03\_equator} (\texttt{equator\_restrict\_preserves\_and\_card\_eq}), the restricted labeling $\lambda' = \lambda \circ \mathrm{liftEquator}$ on $S_m^k$ inherits both \texttt{IsOddLabel} and \texttt{NoComplementaryEdge}, and satisfies $|\texttt{equatorPosAltFacets m k $\lambda$}| = |\texttt{posAltSimplices m k $\lambda'$}|$, which is odd by the inductive hypothesis. Therefore the left-hand side is odd.
+
+  \item \textbf{Right-hand side (summing over $\sigma \in S$):}
+  For each $\sigma \in S$, deletion of a vertex $w \in \sigma$ sends $\sigma$ to a $k$-simplex $\sigma \setminus \{w\}$ in $H_+^{k+1}$ (\texttt{erase\_mem\_upperHemiSimplices}), inducing a bijection (\texttt{card\_upperPosAltFacets\_filter\_eq\_posAltFacets}) between $\{\tau \in T \mid \tau \subseteq \sigma\}$ and $\texttt{posAltFacets k $\lambda$ $\sigma$}$.
+  Since every $\sigma \in S$ has $|\sigma| = k+2$, nonzero labels, and no complementary pair (from $\texttt{IsReflectedKuhn}\;\sigma$ and \texttt{NoComplementaryEdge}), \texttt{verify\_c02\_parity} (\texttt{odd\_card\_posAltFacets\_iff}) and \texttt{verify\_c02\_disjoint} (\texttt{not\_posAlt\_and\_negAlt}) give
+  \[
+    |\texttt{posAltFacets k $\lambda$ $\sigma$}| \bmod 2
+    = \mathbf{1}_{\texttt{IsPosAlt (k+1) ($\sigma$.image $\lambda$)}}
+    + \mathbf{1}_{\texttt{IsNegAlt (k+1) ($\sigma$.image $\lambda$)}}.
+  \]
+  Summing over $\sigma \in S$ modulo $2$ and applying \texttt{verify\_c03\_antipodal} and \texttt{verify\_c03\_decomp} yields
+  \[
+    \sum_{\sigma \in S} |\texttt{posAltFacets k $\lambda$ $\sigma$}|
+    \equiv |\texttt{upperPosAltSimplices}| + |\texttt{upperNegAltSimplices}|
+    = |\texttt{upperPosAltSimplices}| + |\texttt{lowerPosAltSimplices}|
+    = |\texttt{posAltSimplices m (k+1) $\lambda$}| \pmod 2.
+  \]
+  Combining the two sides modulo $2$ proves that $|\texttt{posAltSimplices m (k+1) $\lambda$}|$ is odd.
+\end{enumerate}
+
+\subsection{Discrete Borsuk--Ulam / Tucker Corollary (\texttt{verify\_c04\_no\_bounded})}
+Suppose $\lambda$ satisfies \texttt{IsOddLabel}, \texttt{NoComplementaryEdge}, and $|\lambda(v)| \le n$ for all $v \in S_m^n$. By \texttt{odd\_card\_posAltSimplices}, $|\texttt{posAltSimplices m n $\lambda$}|$ is odd and hence positive, so there exists a positive alternating $n$-simplex $\sigma$ on $S_m^n$. Every label $z \in \sigma.\mathrm{image}(\lambda)$ satisfies $|z| \le n$, so \texttt{verify\_c02\_bound} (\texttt{card\_le\_of\_posAlt\_natAbs\_le}) yields $n + 1 \le n$, a contradiction.

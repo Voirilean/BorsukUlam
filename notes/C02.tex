@@ -1,0 +1,38 @@
+\section{Card C02: Parity of Positive Alternating Facets of a Simplex}
+
+\subsection{Overview and Target Declarations}
+This note documents the formalization of card \texttt{C02} in \texttt{src/Impl/Combinatorics/AlternatingParity.lean}, discharging the three target theorems in \texttt{src/Targets/C02.lean}:
+\begin{itemize}
+  \item \texttt{verify\_c02\_parity} $\leftarrow$ \texttt{Impl.Combinatorics.AlternatingParity.odd\_card\_posAltFacets\_iff}
+  \item \texttt{verify\_c02\_disjoint} $\leftarrow$ \texttt{Impl.Combinatorics.AlternatingParity.not\_posAlt\_and\_negAlt}
+  \item \texttt{verify\_c02\_bound} $\leftarrow$ \texttt{Impl.Combinatorics.AlternatingParity.card\_le\_of\_posAlt\_natAbs\_le}
+\end{itemize}
+
+\subsection{Core Structural Lemmas}
+A finite set $S \subset \mathbb{Z}$ satisfies \texttt{IsAltWithSign sgn r S} (with $\mathrm{sgn} \in \{1, -1\}$) when $S$ is the image of $i \mapsto \mathrm{sgn} \cdot (-1)^i \cdot a_i$ for a strictly increasing sequence $0 < a_0 < a_1 < \dots < a_r$.
+\begin{enumerate}
+  \item \textbf{Cardinality and Uniqueness of Increasing Magnitude Enumeration:}
+  Because $|\mathrm{sgn} \cdot (-1)^i \cdot a_i| = a_i$ and $a$ is strictly monotone, the encoding map is injective, so $|S| = r + 1$ (\texttt{card\_eq\_of\_isAltWithSign}). Moreover, any two strictly monotone sequences $a, b : \mathrm{Fin}\,m \to \mathbb{N}$ with identical image are equal (\texttt{strictMono\_image\_eq\_imp}), obtained by comparing the cardinalities of strict lower sets $\{x \in \mathrm{im}(f) \mid x < f(i)\}$, which equal $i$.
+  \item \textbf{Mutual Exclusivity (\texttt{not\_posAlt\_and\_negAlt}):}
+  If $S$ were both \texttt{IsPosAlt r S} and \texttt{IsNegAlt r S}, uniqueness of the magnitude sequence forces $a = b$. Then both $+a_0$ and $-a_0$ lie in $S$, contradicting the no-complementary-pair property (\texttt{no\_comp\_of\_isAltWithSign}) of alternating sets.
+  \item \textbf{Pigeonhole Bound (\texttt{card\_le\_of\_posAlt\_natAbs\_le}):}
+  If \texttt{IsPosAlt r S} holds and $|z| \le n$ for every $z \in S$, then the strictly increasing positive sequence $a : \mathrm{Fin}\,(r+1) \to \mathbb{N}$ maps injectively into the interval $[1, n] \subset \mathbb{N}$, yielding $r + 1 \le n$.
+\end{enumerate}
+
+\subsection{Parity of Positive Alternating Facets}
+Let $\sigma$ be a finite set of cardinality $k + 2$ with non-zero labels $\lambda : \alpha \to \mathbb{Z}$ and no complementary pair ($\lambda(u) \neq -\lambda(v)$ for $u, v \in \sigma$).
+\begin{enumerate}
+  \item \textbf{Non-injective Case ($|\lambda(\sigma)| < k + 2$):}
+  Here $\lambda(\sigma)$ cannot be $(k+1)$-alternating since its cardinality is at most $k+1$. If \texttt{posAltFacets k lam $\sigma$} is empty, its cardinality is $0$ (even). Otherwise, picking $w_1$ in \texttt{posAltFacets k lam $\sigma$} forces $|\lambda(\sigma \setminus \{w_1\})| = k + 1 = |\lambda(\sigma)|$, so $\lambda(w_1)$ is attained at a second vertex $w_2 \in \sigma \setminus \{w_1\}$. Deleting $w_1$ or $w_2$ leaves the full image $\lambda(\sigma)$, whereas deleting any $w \notin \{w_1, w_2\}$ leaves an image of cardinality at most $|\sigma \setminus \{w, w_1\}| = k < k + 1$. Thus \texttt{posAltFacets k lam $\sigma$} $= \{w_1, w_2\}$ has cardinality $2$ (even).
+  \item \textbf{Injective Case ($|\lambda(\sigma)| = k + 2$):}
+  By injectivity of $\lambda$ on $\sigma$, counting $w \in \sigma$ such that $\lambda(\sigma \setminus \{w\})$ is positive alternating reduces to counting $z \in L := \lambda(\sigma)$ such that $L \setminus \{z\}$ is positive alternating (\texttt{odd\_card\_posAlt\_erase\_iff\_finset}). Since $L$ has no $0$ and no $\{z, -z\}$ pair, \texttt{Int.natAbs} maps $L$ injectively onto $A = |L| \subset \mathbb{N}$ of size $k + 2$. Enumerating $A$ in strictly increasing order via \texttt{Finset.orderEmbOfFin} yields $a_0 < \dots < a_{k+1}$ and signs $\mathrm{sgn}(i) \in \{1, -1\}$ representing $L$. Deletion of the $j$-th element corresponds to precomposition with \texttt{Fin.succAbove j}, reducing the facet condition to
+  \[
+    \mathrm{Good}(j) \iff \forall i : \mathrm{Fin}\,(k+1),\; \mathrm{sgn}(\mathrm{succAbove}_j(i)) = (-1)^i.
+  \]
+  In \texttt{sgn\_good\_parity\_aux}, we prove:
+  \begin{itemize}
+    \item If $\mathrm{sgn}(i) = (-1)^i$ for all $i$ (\texttt{IsPosAlt (k+1) L}), only $j = k+1$ is good (count $= 1$).
+    \item If $\mathrm{sgn}(i) = -(-1)^i$ for all $i$ (\texttt{IsNegAlt (k+1) L}), only $j = 0$ is good (count $= 1$).
+    \item Otherwise, if any $j_0$ is good, then $\mathrm{sgn}$ agrees with $(-1)^i$ below $j_0$ and with $-(-1)^i$ above $j_0$. Depending on $\mathrm{sgn}(j_0)$, either $j_1 = j_0 + 1$ or $j_1 = j_0 - 1$ is the unique other good index, giving exactly $0$ or $2$ good indices (even).
+  \end{itemize}
+\end{enumerate}

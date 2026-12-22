@@ -1,0 +1,29 @@
+\section{Card TERMINAL: The Borsuk--Ulam Theorem for All Non-Negative Dimensions}
+
+\subsection{Overview and Target Declaration}
+This note documents the final proof of the $n$-dimensional Borsuk--Ulam theorem in \texttt{src/Impl/BorsukUlam.lean}, discharging the terminal acceptance target in \texttt{src/Targets/TERMINAL.lean}:
+\begin{itemize}
+  \item \texttt{verify\_terminal} $\leftarrow$ \texttt{Impl.BorsukUlam.borsuk\_ulam}
+\end{itemize}
+This also witnesses \texttt{Specs.BorsukUlam.BorsukUlamStatement} via \texttt{Impl.BorsukUlam.borsukUlamStatement}.
+
+\subsection{Proof Architecture}
+Let $n \in \mathbb{N}$ and let $f : S^n \to \mathbb{R}^n$ be continuous, where $S^n = \texttt{UnitSphere } n = \{x \in \mathbb{R}^{n+1} \mid \|x\|_2 = 1\}$ and $\texttt{antipodal } x = -x$. We split into $n = 0$ and $n \ge 1$:
+\begin{enumerate}
+  \item \textbf{Base Case ($n = 0$, \texttt{borsuk\_ulam\_zero}):}
+  Take the canonical basepoint $x = \texttt{basePoint } 0 = (1) \in S^0$. Since the codomain $\mathbb{R}^0 = \texttt{EuclideanSpace } \mathbb{R}\,(\mathrm{Fin}\,0)$ has empty coordinate index set $\mathrm{Fin}\,0$, every pair of elements in $\mathbb{R}^0$ is equal by coordinate extensionality (\texttt{Fin.elim0}), so $f(x) = f(-x)$ holds unconditionally.
+  \item \textbf{Positive Dimension ($n \ge 1$, \texttt{borsuk\_ulam\_pos}):}
+  Suppose for contradiction that no antipodal coincidence exists ($\neg \exists x \in S^n,\, f(x) = f(-x)$).
+  \begin{itemize}
+    \item By the continuous-to-discrete reduction from Card \texttt{C05} (\texttt{Impl.Topology.DiscreteReduction.exists\_bounded\_odd\_label\_of\_no\_antipodal}), radial projection from the $\ell_\infty$ unit sphere $S_\infty^n$ to $S^n$, compactness, and uniform continuity of $h(x) = f(\texttt{radialProj}(x)) - f(-\texttt{radialProj}(x))$ yield a grid resolution $m \ge 1$ and a vertex labeling $\lambda : (\mathrm{Fin}\,(n+1) \to \mathbb{Z}) \to \mathbb{Z}$ satisfying:
+    \begin{enumerate}
+      \item \texttt{IsOddLabel m n lam} ($\lambda(-v) = -\lambda(v)$ and $\lambda(v) \neq 0$ on the grid sphere $S_m^n$);
+      \item \texttt{NoComplementaryEdge m n lam} (no adjacent pair on $S_m^n$ carries opposite labels $\lambda(u) = -\lambda(v)$);
+      \item $|\lambda(v)| \le n$ for all $v \in S_m^n$.
+    \end{enumerate}
+    \item By the discrete Borsuk--Ulam corollary of Ky Fan's combinatorial lemma from Card \texttt{C04} (\texttt{Impl.Combinatorics.KyFan.no\_bounded\_odd\_label}), no such bounded odd labeling without complementary edges can exist on $S_m^n$, yielding \texttt{False}.
+  \end{itemize}
+\end{enumerate}
+
+\subsection{Dependency Chain}
+The terminal theorem combines the discrete combinatorial pipeline (\texttt{C01}--\texttt{C04}, establishing Ky Fan's lemma on the reflected Kuhn triangulation of $S_m^n$ via alternating simplex parity and pseudomanifold boundary pairing) with the topological reduction (\texttt{C05}) without introducing any custom axioms or unverified assumptions.
